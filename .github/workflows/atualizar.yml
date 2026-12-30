@@ -1,0 +1,29 @@
+name: Atualizar dados do site
+on:
+  schedule:
+    - cron: "30 9 * * *"
+    - cron: "30 17 * * *"
+    - cron: "30 1 * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  dados:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - name: Gerar data.json
+        env:
+          GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
+        run: python build_data.py
+      - name: Publicar
+        run: |
+          git config user.name "robo-site"
+          git config user.email "robo-site@users.noreply.github.com"
+          git add docs/data.json
+          git diff --staged --quiet || (git commit -m "Atualiza dados" && git push)
