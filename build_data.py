@@ -26,9 +26,17 @@ def inteiro(x):
         return None
 
 
+def data_texto(v):
+    """Aceita 'dd/mm/aaaa' ou numero serial do Google Sheets."""
+    if isinstance(v, (int, float)) and v > 30000:
+        d = dt.date(1899, 12, 30) + dt.timedelta(days=int(v))
+        return f"{d.day:02d}/{d.month:02d}/{d.year}"
+    return str(v)
+
+
 def parse_linha(r):
     r = list(r) + [""] * (LARGURA - len(r))
-    partes = str(r[0]).split("/")
+    partes = data_texto(r[0]).split("/")
     if len(partes) != 3 or inteiro(partes[2]) is None:
         return None
     dia, mes, ano = (inteiro(p) for p in partes)
@@ -121,9 +129,12 @@ def main():
         gc = gspread.authorize(Credentials.from_service_account_info(
             cred, scopes=["https://www.googleapis.com/auth/spreadsheets.readonly"]))
         ws = gc.open_by_key("1OK4gPGcbSurF6WiPX0Qs6B2uCvblU9x3Ok7z2QZvT9s").worksheet("Jogos")
-        linhas = ws.get("A3:DC", value_render_option="UNFORMATTED_VALUE")
-        linhas = [["" if c is None else c for c in r] for r in linhas]
+        linhas = ws.get("A3:DC")
+        print("linhas lidas da planilha:", len(linhas))
     dados = calcular(linhas)
+    if not dados["anos"]:
+        print("ERRO: nenhum jogo valido encontrado; data.json nao foi alterado")
+        sys.exit(1)
     os.makedirs("docs", exist_ok=True)
     with open("docs/data.json", "w", encoding="utf-8") as f:
         json.dump(dados, f, ensure_ascii=False, separators=(",", ":"))
