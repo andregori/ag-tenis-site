@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AG Tênis · Estatísticas do ATP</title>
+<meta name="description" content="Rankings de aces, quebras e duplas faltas do circuito ATP, por piso e por jogador.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;0,600;0,800;1,800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#050b2a;--ouro:#e8c766;--txt:#f4f1e8;--mudo:#8d97c4;--linha:rgba(255,255,255,.08)}
+*{box-sizing:border-box}
+body{margin:0;font-family:Inter,system-ui,Segoe UI,Arial,sans-serif;color:var(--txt);background:radial-gradient(1200px 600px at 100% 0,#13296f55,transparent),linear-gradient(160deg,var(--bg),#07123a 60%,#050b2a);min-height:100vh}
+.wrap{max-width:1100px;margin:0 auto;padding:18px 16px 60px}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.marca{display:flex;align-items:center;gap:10px;font-weight:800;letter-spacing:.18em;font-size:13px;color:var(--ouro)}
+.marca:before{content:"";width:34px;height:3px;background:var(--ouro)}
+select,input{background:#0c1a4acc;border:1px solid #2a3a7a;color:var(--txt);border-radius:10px;padding:9px 12px;font:inherit}
+nav{display:flex;gap:8px;margin:22px 0 14px;flex-wrap:wrap}
+nav button{background:transparent;border:1px solid #2a3a7a;color:var(--mudo);border-radius:999px;padding:9px 16px;font:inherit;font-weight:600;cursor:pointer}
+nav button.on{background:var(--ouro);border-color:var(--ouro);color:#1a1a1a}
+h1{font-size:clamp(30px,6vw,56px);margin:6px 0 4px;font-style:italic;font-weight:800;line-height:1}
+h1 span{color:var(--ouro)}
+.sub{color:var(--mudo);font-size:14px;margin-bottom:14px}
+.filtros{display:flex;gap:10px;flex-wrap:wrap;margin:14px 0}
+.linha-ouro{border-top:2px solid var(--ouro);margin-top:6px}
+.item{display:grid;grid-template-columns:34px 1fr minmax(90px,38%) 78px;gap:10px;align-items:center;padding:12px 4px;border-bottom:1px solid var(--linha);cursor:pointer}
+.item:hover{background:#ffffff08}
+.pos{font-style:italic;font-weight:800;font-size:24px;color:var(--ouro)}
+.nome{font-weight:800;font-size:18px}
+.det{color:var(--mudo);font-size:12.5px}
+.barra{display:flex;height:22px;border-radius:5px;overflow:hidden;background:#ffffff0d}
+.barra i{display:block;height:100%}
+.valor{text-align:right;font-style:italic;font-weight:800;font-size:28px;color:var(--ouro)}
+.leg{display:flex;gap:14px;font-size:12px;color:var(--mudo);margin:6px 0}
+.leg b{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px}
+.media{margin-top:16px;padding:14px 16px;border-left:4px solid var(--ouro);background:#ffffff0a;border-radius:6px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.media b{color:var(--ouro)}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:14px 0}
+.card{background:#ffffff0a;border:1px solid var(--linha);border-radius:12px;padding:12px 14px}
+.card .t{color:var(--mudo);font-size:12px}
+.card .v{font-size:26px;font-weight:800;font-style:italic;color:var(--ouro)}
+table{width:100%;border-collapse:collapse;font-size:13.5px}
+th{color:var(--mudo);text-align:left;font-weight:600;padding:8px 6px;border-bottom:1px solid var(--linha)}
+td{padding:9px 6px;border-bottom:1px solid var(--linha)}
+.v1{color:#7be08a;font-weight:800}.v0{color:#ff8f8f;font-weight:800}
+.vazio{color:var(--mudo);padding:30px 0}
+footer{margin-top:40px;color:var(--mudo);font-size:12px;border-top:1px solid var(--linha);padding-top:14px}
+footer b{color:var(--ouro)}
+.busca{position:relative;max-width:420px}.busca input{width:100%}
+.sug{position:absolute;left:0;right:0;top:100%;background:#0c1a4a;border:1px solid #2a3a7a;border-radius:10px;z-index:5;max-height:260px;overflow:auto}
+.sug div{padding:9px 12px;cursor:pointer}.sug div:hover{background:#ffffff12}
+.voltar{background:none;border:0;color:var(--ouro);cursor:pointer;font:inherit;padding:0;margin-bottom:8px}
+@media(max-width:620px){.item{grid-template-columns:28px 1fr 64px}.item .barra{display:none}.valor{font-size:24px}.nome{font-size:16px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div class="marca">AG TÊNIS · @AG_ANALISETENIS</div>
+  <select id="ano" aria-label="Temporada"></select>
+</header>
+<nav id="nav"></nav>
+<main id="main"><p class="vazio">Carregando dados…</p></main>
+<footer>
+  <b>Base AG Tênis</b> · ATP, chave principal e qualificatório, sem ATP Finals. Dados atualizados em <span id="atu">—</span>.
+  Site independente, sem vínculo com a ATP. Conteúdo informativo, sem apostas.
+</footer>
+</div>
+<script>
+const PISOS=["Hard","Saibro","Grama"], COR={Hard:"#3b82f6",Saibro:"#e07b39",Grama:"#4caf50"};
+const STATS={aces:{t:"Aces",i:2,tit:["MAIS","ACES"]},quebras:{t:"Quebras",i:4,tit:["MAIS","QUEBRAS"]},df:{t:"Duplas faltas",i:3,tit:["MAIS","DUPLAS FALTAS"]}};
+let D=null, est={aba:"aces",modo:"total",piso:"Todos",min:10,ano:null,jogador:null};
+const $=s=>document.querySelector(s), f1=n=>n.toLocaleString("pt-BR",{minimumFractionDigits:2,maximumFractionDigits:2});
+const soma=(j,i,pisos=PISOS)=>pisos.reduce((a,p)=>a+j[p][i],0);
+
+fetch("data.json?"+Date.now()).then(r=>r.json()).then(d=>{D=d;est.ano=String(d.anos[0]);iniciar()})
+ .catch(()=>{$("#main").innerHTML='<p class="vazio">Os dados ainda não foram publicados. Volte em instantes.</p>'});
+
+function iniciar(){
+  $("#atu").textContent=D.atualizado;
+  $("#ano").innerHTML=D.anos.map(a=>`<option>${a}</option>`).join("");
+  $("#ano").onchange=e=>{est.ano=e.target.value;desenhar()};
+  desenhar();
+}
+function nav(){
+  const abas=[["aces","Aces"],["quebras","Quebras"],["df","Duplas faltas"],["jogadores","Jogadores"]];
+  $("#nav").innerHTML=abas.map(([k,t])=>`<button class="${est.aba===k?"on":""}" onclick="est.aba='${k}';est.jogador=null;desenhar()">${t}</button>`).join("");
+}
+function desenhar(){nav();est.aba==="jogadores"||est.jogador?telaJogador():telaRanking();window.scrollTo(0,0)}
+
+function valorJogador(j,st){
+  const pisos=est.piso==="Todos"?PISOS:[est.piso], i=STATS[st].i;
+  const tot=soma(j,i,pisos), jg=soma(j,0,pisos), sets=soma(j,1,pisos);
+  const v=est.modo==="total"?tot:est.modo==="set"?(sets?tot/sets:0):(jg?tot/jg:0);
+  return {v,tot,jg,sets};
+}
+function telaRanking(){
+  const st=est.aba, S=STATS[st], lista=D.jogadores[est.ano];
+  let linhas=lista.map(j=>({j,...valorJogador(j,st)})).filter(x=>x.jg>0);
+  if(est.modo!=="total")linhas=linhas.filter(x=>x.jg>=est.min);
+  linhas.sort((a,b)=>b.v-a.v||b.tot-a.tot);
+  linhas=linhas.slice(0,30);
+  const max=Math.max(1,...linhas.map(x=>soma(x.j,S.i,est.piso==="Todos"?PISOS:[est.piso])));
+  const c=D.circuito[est.ano];
+  const ct=PISOS.reduce((a,p)=>a+c[p][S.i],0), cjog=PISOS.reduce((a,p)=>a+c[p][0],0)/2, cset=PISOS.reduce((a,p)=>a+c[p][1],0)/2;
+  const sufixo=est.modo==="total"?"":est.modo==="set"?" por set":" por jogo";
+  $("#main").innerHTML=`
+   <h1>${S.tit[0]} <span>${S.tit[1]}</span></h1>
+   <div class="sub">Temporada ${est.ano} · ${est.piso==="Todos"?"todos os pisos":est.piso}${sufixo?" ·"+sufixo:""}</div>
+   <div class="filtros">
+    <select onchange="est.modo=this.value;desenhar()"><option value="total" ${est.modo==="total"?"selected":""}>Total</option><option value="set" ${est.modo==="set"?"selected":""}>Média por set</option><option value="jogo" ${est.modo==="jogo"?"selected":""}>Média por jogo</option></select>
+    <select onchange="est.piso=this.value;desenhar()">${["Todos",...PISOS].map(p=>`<option ${est.piso===p?"selected":""}>${p}</option>`).join("")}</select>
+    ${est.modo!=="total"?`<select onchange="est.min=+this.value;desenhar()">${[5,10,15,20,30].map(n=>`<option value="${n}" ${est.min===n?"selected":""}>mín. ${n} jogos</option>`).join("")}</select>`:""}
+   </div>
+   <div class="leg">${PISOS.map(p=>`<span><b style="background:${COR[p]}"></b>${p}</span>`).join("")}</div>
+   <div class="linha-ouro"></div>
+   ${linhas.length?linhas.map((x,k)=>{
+     const pisos=est.piso==="Todos"?PISOS:[est.piso];
+     const bar=pisos.map(p=>`<i title="${p}: ${x.j[p][S.i]}" style="width:${x.j[p][S.i]/max*100}%;background:${COR[p]}"></i>`).join("");
+     return `<div class="item" onclick="abrir('${x.j.n.replace(/'/g,"\\'")}')"><div class="pos">${k+1}</div>
+       <div><div class="nome">${x.j.n}</div><div class="det">${x.jg} jogos · ${x.sets} sets · ${f1(x.tot/Math.max(x.jg,1))} por jogo · ${f1(x.tot/Math.max(x.sets,1))} por set</div></div>
+       <div class="barra">${bar}</div><div class="valor">${est.modo==="total"?x.v:f1(x.v)}</div></div>`}).join(""):'<p class="vazio">Sem jogadores para esse filtro.</p>'}
+   <div class="media"><span>Média do circuito em ${est.ano}</span><span><b>${f1(ct/Math.max(cset,1))}</b> por set · <b>${f1(ct/Math.max(cjog,1))}</b> por jogo</span></div>`;
+}
+function abrir(n){est.jogador=n;desenhar()}
+
+function telaJogador(){
+  const nomes=[...new Set(Object.values(D.jogadores).flat().map(j=>j.n))].sort();
+  let html=`<div class="busca"><input id="q" placeholder="Buscar jogador…" autocomplete="off"><div class="sug" id="sug" hidden></div></div>`;
+  if(est.jogador){
+    const j=D.jogadores[est.ano].find(x=>x.n===est.jogador);
+    html+=`<button class="voltar" onclick="est.jogador=null;est.aba=est.aba==='jogadores'?'aces':est.aba;desenhar()">← voltar</button>`;
+    if(!j){html+=`<h1>${est.jogador}</h1><p class="vazio">Sem jogos em ${est.ano}.</p>`}
+    else{
+      const jg=soma(j,0),sets=soma(j,1),a=soma(j,2),d=soma(j,3),q=soma(j,4);
+      html+=`<h1><span>${est.jogador}</span></h1><div class="sub">Temporada ${est.ano}</div>
+      <div class="cards">${[["Jogos",jg],["Aces",a],["Aces por set",f1(a/Math.max(sets,1))],["Duplas faltas",d],["Quebras",q],["Quebras por jogo",f1(q/Math.max(jg,1))]].map(([t,v])=>`<div class="card"><div class="t">${t}</div><div class="v">${v}</div></div>`).join("")}</div>
+      <table><tr><th>Piso</th><th>Jogos</th><th>Sets</th><th>Aces</th><th>Aces/set</th><th>D. faltas</th><th>Quebras</th></tr>
+      ${PISOS.map(p=>{const v=j[p];return `<tr><td style="color:${COR[p]};font-weight:700">${p}</td><td>${v[0]}</td><td>${v[1]}</td><td>${v[2]}</td><td>${f1(v[2]/Math.max(v[1],1))}</td><td>${v[3]}</td><td>${v[4]}</td></tr>`}).join("")}</table>`;
+      const h=(D.jogos[est.ano]||{})[est.jogador]||[];
+      if(h.length)html+=`<h3 style="margin-top:26px">Últimos jogos</h3><table><tr><th>Data</th><th>Torneio</th><th>Rod.</th><th>Adversário</th><th>Placar</th><th></th><th>Aces</th><th>DF</th></tr>
+      ${h.map(m=>`<tr><td>${m[1]}</td><td>${m[2]} <span class="det">${m[4]}</span></td><td>${m[3]}</td><td>${m[5]}</td><td>${m[6]}</td><td class="${m[7]?"v1":"v0"}">${m[7]?"V":"D"}</td><td>${m[8]}</td><td>${m[9]}</td></tr>`).join("")}</table>`;
+    }
+  }else html+=`<h1>BUSQUE UM <span>JOGADOR</span></h1><div class="sub">Digite o nome para ver aces, duplas faltas, quebras e os últimos jogos.</div>`;
+  $("#main").innerHTML=html;
+  const q=$("#q"),sug=$("#sug");
+  q.oninput=()=>{const t=q.value.trim().toLowerCase();if(t.length<2){sug.hidden=true;return}
+    const r=nomes.filter(n=>n.toLowerCase().includes(t)).slice(0,8);
+    sug.innerHTML=r.map(n=>`<div>${n}</div>`).join("");sug.hidden=!r.length;
+    [...sug.children].forEach(el=>el.onclick=()=>abrir(el.textContent))};
+}
+</script>
+</body>
+</html>
